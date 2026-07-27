@@ -7,9 +7,9 @@ from parse_markdown import markdown_to_html_node
 
 def assert_paths(f):
 
-    def wrapper(*args):
+    def wrapper(*args, **kwargs):
         paths = [pathlib.Path(a) for a in args]
-        result = f(*paths)
+        result = f(*paths, **kwargs)
         return result
     return wrapper
 
@@ -53,7 +53,7 @@ def extract_title(markdown):
 
 
 @assert_paths
-def generate_page(from_path, template_path, dest_path):
+def generate_page(from_path, template_path, dest_path, basepath='/'):
 
     print(f"Generating page from {from_path} to {dest_path} using {template_path}")
 
@@ -76,6 +76,10 @@ def generate_page(from_path, template_path, dest_path):
 
     page = content_re.sub(html, page)
 
+    bn_re = re.compile(r'(href|src)="/')
+
+    page = bn_re.sub(f'\\1="{basepath}', page)
+
     dest_path.parent.mkdir(parents=True, exist_ok=True)
 
     with dest_path.open('w') as _f:
@@ -83,7 +87,7 @@ def generate_page(from_path, template_path, dest_path):
 
 
 @assert_paths
-def generate_page_recursive(dir_path_content, template_path, dest_dir_path):
+def generate_page_recursive(dir_path_content, template_path, dest_dir_path, basepath='/'):
 
     suffix = template_path.suffix
 
@@ -93,10 +97,10 @@ def generate_page_recursive(dir_path_content, template_path, dest_dir_path):
 
         if entry.is_file() and entry.suffix == ".md":
 
-            generate_page(entry, template_path, dest_path.with_suffix(suffix))
+            generate_page(entry, template_path, dest_path.with_suffix(suffix), basepath=basepath)
 
         elif entry.is_dir():
-            generate_page_recursive(entry, template_path, dest_path)
+            generate_page_recursive(entry, template_path, dest_path, basepath=basepath)
 
         else:
             raise ValueError(f"Neither md file nor directory: {entry}")

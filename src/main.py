@@ -1,16 +1,18 @@
 from textnode import TextNode, TextType
 from utils import copy_r, generate_page_recursive
+import sys
 
 
-def main():
+def main(args):
 
-    copy_r("static", "public")
+    basepath = args[1] if len(args) > 1 else '/'
+    copy_r("static", "docs")
 
-    generate_page_recursive("content", "template.html", "public")
+    generate_page_recursive("content", "template.html", "docs", basepath=basepath)
 
 
 
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv)
