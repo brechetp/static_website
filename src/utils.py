@@ -1,14 +1,23 @@
 import pathlib
 # import os
 import shutil
+import re
+from parse_markdown import markdown_to_html_node
 
-def copy_r(src: str | pathlib.Path, dst: str | pathlib.Path):
+
+def assert_paths(f):
+
+    def wrapper(*args):
+        paths = [pathlib.Path(a) for a in args]
+        result = f(*paths)
+        return result
+    return wrapper
+
+@assert_paths
+def copy_r(src_root: pathlib.Path, dst_root: pathlib.Path):
     """Recursively copy 'src' directory to 'dst'. Clean copy (first delete 'dst').
     Assumed to be run at the root of the project"""
 
-
-    src_root = pathlib.Path(src)
-    dst_root = pathlib.Path(dst)
 
     if dst_root.is_dir():
         shutil.rmtree(dst_root)
@@ -23,6 +32,76 @@ def copy_r(src: str | pathlib.Path, dst: str | pathlib.Path):
         elif entry.is_dir():
 
             copy_r(entry, dst_path)
+
+def extract_title(markdown):
+    """Strip the h1 title from the markdown file"""
+
+    # assume it's the first non empty line
+
+    md = markdown.strip()
+    # md should now start with # title
+
+    if not md.startswith("# "):
+        raise ValueError("No title in", markdown)
+
+    end = md.find('\n')
+    end = len(md) if end == -1 else end
+    title = md[2:end].strip()
+
+    return title
+
+
+
+@assert_paths
+def generate_page(from_path, template_path, dest_path):
+
+    print(f"Generating page from {from_path} to {dest_path} using {template_path}")
+
+    with from_path.open('r') as _f:
+        markdown = _f.read()
+
+    with template_path.open('r') as _f:
+        template = _f.read()
+
+    html_nodes = markdown_to_html_node(markdown)
+    html = html_nodes.to_html()
+
+    title = extract_title(markdown)
+
+    title_re = re.compile(r"{{ Title }}")
+
+    page = title_re.sub(title, template)
+
+    content_re = re.compile(r"{{ Content }}")
+
+    page = content_re.sub(html, page)
+
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
+
+    with dest_path.open('w') as _f:
+        _f.write(page)
+
+
+@assert_paths
+def generate_page_recursive(dir_path_content, template_path, dest_dir_path):
+
+    suffix = template_path.suffix
+
+    for entry in dir_path_content.iterdir():
+
+        dest_path = dest_dir_path / entry.relative_to(dir_path_content)
+
+        if entry.is_file() and entry.suffix == ".md":
+
+            generate_page(entry, template_path, dest_path.with_suffix(suffix))
+
+        elif entry.is_dir():
+            generate_page_recursive(entry, template_path, dest_path)
+
+        else:
+            raise ValueError(f"Neither md file nor directory: {entry}")
+
+
 
 
 if __name__ == "__main__":

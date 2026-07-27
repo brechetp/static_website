@@ -17,7 +17,7 @@ def block_to_block_type(block: str) -> BlockType:
     # have to check if first line matches a regexp
     h_re = re.compile(r"^(#+) ([^#]+)$")
     # c_re = re.compile(r"^(```)$")
-    q_re = re.compile(r"^(>)(.+)$")
+    q_re = re.compile(r"^(>)")
     u_re = re.compile(r"^(-) (.+)$")
     o_re = re.compile(r"^(\d+)\. (.+)$")
 

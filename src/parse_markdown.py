@@ -83,14 +83,6 @@ def ol_block_to_node(block: str) -> ParentNode:
         
 
 
-
-
-
-    
-
-
-
-
     
 
 
@@ -99,6 +91,7 @@ def ol_block_to_node(block: str) -> ParentNode:
 def block_to_node(block):
 
     block_type = block_to_block_type(block)  # BlockType.PARAGRAPH,HEADING,CODE,QUOTE, UL, OL
+    node = None
 
     match block_type:
 
@@ -120,6 +113,9 @@ def block_to_node(block):
         case BlockType.ORDERED_LIST:
             node = ol_block_to_node(block)
 
+    
+    if node is None:
+        raise ValueError(f"No block type was detected for {block}")
     return node 
 
 def markdown_to_html_node(markdown: str) -> HTMLNode:
