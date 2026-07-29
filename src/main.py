@@ -6,9 +6,10 @@ import sys
 def main(args):
 
     basepath = args[1] if len(args) > 1 else '/'
-    copy_r("static", "docs")
+    target = args[2] if len(args) > 2 else "public"
+    copy_r("static", target)
 
-    generate_page_recursive("content", "template.html", "docs", basepath=basepath)
+    generate_page_recursive("content", "template.html", target, basepath=basepath)
 
 
 
