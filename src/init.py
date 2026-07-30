@@ -1,5 +1,16 @@
 __doc__="""read the config infos from config.yml and initialize the page template"""
 
+from htmlnode import ParentNode, LeafNode
+import yaml
+from utils import assert_paths
+
+@assert_paths
+def read_config(config_fpath):
+
+    with config_fpath.open('r') as _f:
+        config = yaml.safe_load(_f)
+    return config
+
 
 # generate_page_template
 
@@ -27,3 +38,9 @@ def generate_sidebar(config):
 def generate_footer(config):
 
     pass
+
+
+if __name__ == "__main__":
+
+    config = read_config("config.yml")
+    print(config.keys())

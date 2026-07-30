@@ -3,6 +3,7 @@ import pathlib
 import shutil
 import re
 from parse_markdown import markdown_to_html_node
+import yaml
 
 
 def assert_paths(f):
@@ -106,7 +107,17 @@ def generate_page_recursive(dir_path_content, template_path, dest_dir_path, base
             raise ValueError(f"Neither md file nor directory: {entry}")
 
 
+@assert_paths
+def read_yaml(fpath):
+
+    with fpath.open('r') as _f:
+        data = yaml.safe_load(_f)
+    return data
+
+
 
 
 if __name__ == "__main__":
-    copy_r("static", "public")
+    # copy_r("static", "public")
+    config = read_yaml("config.yml")
+    print(config)

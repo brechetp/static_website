@@ -1,8 +1,6 @@
 from inline import markdown_to_blocks, text_to_textnodes
 from block import block_to_block_type, BlockType
-from htmlnode import HTMLNode
-from parentnode import ParentNode
-from leafnode import LeafNode
+from htmlnode import HTMLNode, LeafNode, ParentNode
 from textnode import TextNode, TextType
 import re
 import pdb
