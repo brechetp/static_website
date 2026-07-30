@@ -5,6 +5,15 @@ import re
 from parse_markdown import markdown_to_html_node
 import yaml
 
+from collections import defaultdict
+
+class ordering(defaultdict):
+
+    def __missing__(self, key):
+
+        self[key] = new = len(self)
+        return new
+
 
 def assert_paths(f):
 
@@ -117,7 +126,9 @@ def read_yaml(fpath):
 
 
 
+
 if __name__ == "__main__":
     # copy_r("static", "public")
-    config = read_yaml("config.yml")
-    print(config)
+    dd = ordering()
+    dd.update(github=1, email=0)
+    print(dd['email'], dd['facebook'])

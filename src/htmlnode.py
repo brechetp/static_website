@@ -4,20 +4,30 @@ class HTMLNode:
     value: str | None
     children: list[HTMLNode] | None
     props: dict[str, str] | None
+    flags: list[str] | None
 
     def __init__(self, tag:str | None = None,
                  value:str | None = None,
                  children: list[HTMLNode] | None = None,
+                 flags: list[str] | None = None,
                  props: dict[str, str] | None = None):
 
         self.tag = tag
         self.value = value
         self.children = children
+        self.flags = flags
         self.props = props
 
     def to_html(self):
 
         raise NotImplementedError()
+
+    def flags_to_html(self):
+        acc = []
+        if self.flags is not None:
+            for f in self.flags:
+                acc.append(f'{f}')
+        return ' '.join(acc)
 
     def props_to_html(self):
 
@@ -31,27 +41,38 @@ class HTMLNode:
         if self.tag is None:
             raise ValueError("Error opening tag")
         propshtml = self.props_to_html()
-        otag = f"<{self.tag}" + (" " if propshtml else '') + propshtml + ">"
-        ctag = f"</{self.tag}>"
+        flagshtml = self.flags_to_html()
+        otag = (
+            f"<{self.tag}"
+            + (" " if flagshtml else "")
+            + flagshtml
+            + (" " if propshtml else "")
+            + propshtml
+            + ("/" if self.tag == "img" else "")   # self closing tag for images
+            + ">"
+        )
+        ctag = f"</{self.tag}>" if self.tag != 'img' else ''  # no closing tag for image
         return otag, ctag
 
             
     def __repr__(self):
-        rs = f"HTMLNode(tag={self.tag}, value={self.value}, props={self.props}, children={self.children})"
+        rs = f"HTMLNode(tag={self.tag}, value={self.value}, flags={self.flags}, props={self.props}, children={self.children})"
         return rs
 
 
 class LeafNode(HTMLNode):
 
-    def __init__(self, tag: str | None, value: str | None, props: dict[str, str] | None = None):
+    def __init__(self, tag: str | None, value: str | None, 
+                 flags: list[str] | None = None, 
+                 props: dict[str, str] | None = None):
 
-        super().__init__(tag=tag, value=value, props=props)
+        super().__init__(tag=tag, value=value, flags=flags, props=props)
 
 
     def to_html(self):
 
-        if self.value is None:
-            raise ValueError("A LeafNode must have a value")
+        if self.value is None and self.tag != 'img':
+            raise ValueError("A LeafNode (except img) must have a value")
         
         if self.tag is None:
             return self.value
@@ -60,7 +81,9 @@ class LeafNode(HTMLNode):
 
         tagopen, tagclose = self.tags()
 
-        html = f"{tagopen}{self.value}{tagclose}"
+        valstr = self.value if self.value is not None else ''
+
+        html = f"{tagopen}{valstr}{tagclose}"
         return html
 
     def __repr__(self):
@@ -73,10 +96,11 @@ class ParentNode(HTMLNode):
         self,
         tag: str | None,
         children: list[HTMLNode],
+        flags: list[str] | None = None,
         props: dict[str, str] | None = None,
     ):
 
-        super().__init__(tag=tag, children=children, props=props)
+        super().__init__(tag=tag, children=children, flags=flags, props=props)
 
     def to_html(self):
 
@@ -96,83 +120,3 @@ class ParentNode(HTMLNode):
 
 
 
-class Template():
-
-    def __init__(self, 
-                 config:dict, 
-                 nav:dict): 
-                 #tag: str,
-                 #children:list[HTMLNode], 
-                 #props:dict | None = None):
-
-        super().__init__(tag, children, props)
-        self.config = config
-        self.nav = nav  # dict with main links, nav['main']['title','url']
-        self._masthead = self._main = self._footer = None
-        self.basename = '/'
-
-    @property
-    def masthead(self):  # read only 
-        if not self._masthead:
-            self._masthead = self.generate_masthead()
-        return self._masthead
-
-
-    def generate_masthead(self, class_=None):
-        """Generate the masthead hierarchy from the nav and config parameters"""
-
-        def generate_ul():
-            # helper to generate the items of the menu list in the masthead
-            # the values are links given by both the config (for the name, first item)and  inav attribute for the rest
-            children = []  # list of li tags, children to ul
-            home_link = LeafNode(tag='a', value=self.config['title'], props={'href':self.basename})
-            children.append(
-                    ParentNode(tag='li', children=home_link, props={'class':'masthead__menu-item masthead__menu-item--lg'}))
-
-            for tu in self.nav['main']:
-                title, url = tu
-                link = LeafNode(tag='a', value=title, props={'href':f'{url}'})
-                children.append(ParentNode(tag='li', children=link, 
-                                          props = {'class':'masthead__menu-item'}
-                                           )
-                                )
-                                
-
-            ul = ParentNode(tag='ul', children=children, props={'class':'visible-links'})
-
-            return ul
-
-
-        def generate_nav():
-
-
-            button = ParentNode(tag='button', 
-                                children = [LeafNode(tag='div', value='', props={'class':'navicon'})],
-                                )
-
-            ul = generate_ul()
-
-            return ParentNode(tag='nav', children=[button, ul], 
-                              props={'id':'site-nav', 'class':'greedy-nav'})
-
-        def generate_div(level=''):
-
-            children = []
-            match level:
-
-                case '':
-                    children = generate_div('inner_wrap')
-                
-                case 'inner_wrap':
-                    children = generate_div('menu')
-
-                case 'menu': 
-                    children = generate_nav()
-
-            classstr= 'masthead' +  (f'__{level}' if level else '')
-            return ParentNode(tag='div', children=children, props={'class': classstr})
-
-       # inside generate_masthead 
-
-        masthead = generate_div()
-        return masthead

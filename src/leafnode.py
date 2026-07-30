@@ -1,4 +1,5 @@
 from htmlnode import HTMLNode, LeafNode, ParentNode
+import pdb
 
 
 class LeafNode(HTMLNode):
@@ -10,8 +11,8 @@ class LeafNode(HTMLNode):
 
     def to_html(self):
 
-        if self.value is None:
-            raise ValueError("A LeafNode must have a value")
+        if self.value is None and self.tag != 'img':
+            raise ValueError("A LeafNode (except img) must have a value")
         
         if self.tag is None:
             return self.value
