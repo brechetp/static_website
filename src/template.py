@@ -1,6 +1,8 @@
 
-from htmlnode import LeafNode, ParentNode, HTMLNode
+from htmlnode import LeafNode, ParentNode, HTMLNode, ScriptNode
 from collections import defaultdict
+import pathlib
+from params import Params
 # from utils import orderring 
 
 #URLORDER = ordering()
@@ -13,30 +15,22 @@ from collections import defaultdict
 class Template():
 
     def __init__(self, 
-                 config:dict, 
-                 nav:dict,
-                 ui_text:dict,
+                 params: Params,
+                 # config:dict, 
+                 # nav:dict,
+                 # ui_text:dict,
                  ):
                  #tag: str,
                  #children:list[HTMLNode], 
                  #props:dict | None = None):
 
         #super().__init__(tag, children, props)
-        self.config = config
-        self.nav = nav  # dict with main links, nav['main']['title','url']
-        self.ui_text = ui_text[self.config['locale']]  # only keep relevant locale
+        self.params = params
+        #self.nav = nav  # dict with main links, nav['main']['title','url']
+        #self.ui_text = ui_text[self.params.locale['locale']]  # only keep relevant locale
         self._masthead = self._sidebar = self._footer = None
-        self.basepath = self.config['url']
+        # self.basepath = self.config['url']
 
-    @property
-    def basepath(self):
-        return self._basepath
-
-    @basepath.setter
-    def basepath(self, value):
-        # ensures the trailing character of value is exactly one '/'
-        value = value.rstrip('/')
-        self._basepath = f"{value}/"
 
     @property
     def masthead(self):  # read only 
@@ -51,14 +45,20 @@ class Template():
         return self._sidebar
 
     @property
+    def footer(self):
+        if not self._footer:
+            self._footer = self.generate_footer()
+        return self._footer
+
+    @property
     def author(self):
-        return self.config['author']
+        return self.params.author
 
  
-    def abs_url(self, rel, type_=None):
+    def abs_url(self, rel):
 
-        path = 'images/' if type_ == 'image' else ''
-        return f"{self.basepath}{path}{rel.lstrip('/')}"
+        #path = 'images/' if type_ == 'image' else ''
+        return self.params.abs_url(rel)
 
     @property
     def url_keys(self):
@@ -96,11 +96,11 @@ class Template():
             # helper to generate the items of the menu list in the masthead
             # the values are links given by both the config (for the name, first item)and  inav attribute for the rest
             children = []  # list of li tags, children to ul
-            home_link = LeafNode(tag='a', value=self.config['title'], props={'href':self.basepath})
+            home_link = LeafNode(tag='a', value=self.params.config['title'], props={'href':self.params.basepath})
             children.append(
                     ParentNode(tag='li', children=[home_link], props={'class':'masthead__menu-item masthead__menu-item--lg'}))
 
-            for tu in self.nav['main']:
+            for tu in self.params.nav['main']:
                 title, url = tu['title'], tu['url'].lstrip('/') # remove leading '/'? assert self.basepath has a trailing '/'
                 link = LeafNode(tag='a', value=title, props={'href':f'{self.abs_url(url)}'})
                 children.append(ParentNode(tag='li', children=[link], 
@@ -154,9 +154,9 @@ class Template():
         def generate_avatar():
             img = LeafNode(tag='img', 
                            value=None, 
-                           props = {'src': self.abs_url(self.author['avatar'], type_='image'),
+                           props = {'src': self.abs_url(self.author['avatar']),
                                     'class': 'author__avatar',
-                                    'alt': self.config['author']['name']
+                                    'alt': self.author['name']
                                     }
                            )
 
@@ -185,10 +185,10 @@ class Template():
                                 props={'class': self.fa_class(key), 'aria-hidden':'true' })
                 match key:
                     case 'location':
-                        node = LeafNode(tag=None, value=self.author[key]) 
+                        node = LeafNode(tag=None, value=' '+self.author[key]) 
                         children = [icon, node]
                     case _:
-                        node = LeafNode(tag=None, value=self.ui_text.get(f'f{key}_label', key.title()))
+                        node = LeafNode(tag=None, value=' ' + self.params.ui_text.get(f'f{key}_label', key.title()))
                         url = self.get_url(key) 
                         children=[ParentNode(tag='a', children=[icon, node],
                                              props={'href':url})]
@@ -203,7 +203,7 @@ class Template():
             ul = ParentNode(tag='ul', children=items, 
                             props={'class': 'author__urls social-icons'})
 
-            button = LeafNode(tag='button', value=self.ui_text['follow_label'],
+            button = LeafNode(tag='button', value=self.params.ui_text['follow_label'],
                               props={'class': 'btn btn--inverse'})
             wrapper = ParentNode(tag='div', children=[button, ul],
                                  props={'class': 'author__urls-wrapper'})
@@ -225,7 +225,25 @@ class Template():
 
         return  ParentNode(tag='div', children=[itemscope],
                                   props={'class': 'sidebar sticky'})
-        
+
+
+    def generate_footer(self):
+        """Construct the footer of the template"""
+
+        # consistes of page__footer-follow and page__footer-copyright
+        def generate_follow():
+
+            return None  # no social links
+
+        def generate_copyright():
+
+            return LeafNode(tag='div', value="&copy; 2026 Pierre Bréchet",
+                            props={'class': 'page__footer-copyright'})
+
+        return generate_copyright()
+
+
+
 
 
 
@@ -233,14 +251,11 @@ class Template():
 
 if __name__ == "__main__":
 
-    from utils import read_yaml
 
 
-    config = read_yaml("config.yml")
-    nav = read_yaml("_data/navigation.yml")
-    ui_text = read_yaml("_data/ui-text.yml")
+    params = Params("config.yml", "_data/navigation.yml","_data/ui-text.yml")
 
-    template = Template(config, nav, ui_text)
+    template = Template(params)
 
     masthead = template.masthead
 
@@ -251,3 +266,5 @@ if __name__ == "__main__":
     sidebarhtml = sidebar.to_html()
 
     print(sidebarhtml)
+
+

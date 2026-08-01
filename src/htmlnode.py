@@ -1,22 +1,34 @@
+import json 
+from collections.abc import Iterable
+
 class HTMLNode:
 
     tag: str | None
-    value: str | None
-    children: list[HTMLNode] | None
+    _value: str | None
+    children: Iterable['HTMLNode'] | None
     props: dict[str, str] | None
     flags: list[str] | None
 
     def __init__(self, tag:str | None = None,
                  value:str | None = None,
-                 children: list[HTMLNode] | None = None,
+                 children: Iterable['HTMLNode'] | None = None,
                  flags: list[str] | None = None,
                  props: dict[str, str] | None = None):
 
         self.tag = tag
-        self.value = value
+        self._value = value
         self.children = children
         self.flags = flags
         self.props = props
+
+    @property
+    def value(self):
+        return self._value
+
+    @property
+    def single_tag(self):
+        # for nodes that do not need a second </close > hence a value even for LeafNodes
+        return self.tag in ('img', 'meta', 'link')
 
     def to_html(self):
 
@@ -48,10 +60,10 @@ class HTMLNode:
             + flagshtml
             + (" " if propshtml else "")
             + propshtml
-            + ("/" if self.tag == "img" else "")   # self closing tag for images
+            + ("/" if self.single_tag else "")   # self closing tag for images
             + ">"
         )
-        ctag = f"</{self.tag}>" if self.tag != 'img' else ''  # no closing tag for image
+        ctag = f"</{self.tag}>" if not self.single_tag  else ''  # no closing tag for image
         return otag, ctag
 
             
@@ -71,8 +83,8 @@ class LeafNode(HTMLNode):
 
     def to_html(self):
 
-        if self.value is None and self.tag != 'img':
-            raise ValueError("A LeafNode (except img) must have a value")
+        if self.value is None and not self.single_tag:
+            raise ValueError("A nonsingle LeafNode  must have a value")
         
         if self.tag is None:
             return self.value
@@ -90,6 +102,29 @@ class LeafNode(HTMLNode):
         rs = f"LeafNode(tag={self.tag}, value={self.value}, props={self.props})"
         return rs
 
+class ScriptNode(LeafNode):
+    """A script node class"""
+
+    def __init__(self, value, flags = None, props=None):
+        super().__init__('script', value, flags, props)
+        self._value = value
+
+    @property
+    def value(self):
+
+        if self.props is not None and self.props.get('type', False) == "application/ld+json":
+            return json.dumps(self._value, ensure_ascii=False)
+        return self._value
+
+
+
+
+
+
+
+
+
+
 
 class ParentNode(HTMLNode):
     def __init__(
@@ -105,12 +140,14 @@ class ParentNode(HTMLNode):
     def to_html(self):
 
         if self.tag is None:
-            raise ValueError("ParentNode must have a tag attribute")
+            ot, ct = '', ''
+            #raise ValueError("ParentNode must have a tag attribute")
+        else:
+            ot, ct = self.tags()
 
         if self.children is None:
             raise ValueError("ParentNode must have a children attribute")
 
-        ot, ct = self.tags()
 
         strchildren = []
         for child in self.children:
@@ -119,4 +156,15 @@ class ParentNode(HTMLNode):
         return ''.join([ot] + strchildren + [ct])
 
 
+if __name__ == "__main__":
 
+    opts = {'@context': 'http://schema.org',
+            '@type': 'Person',
+            'name': 'Pierre Bréchet',
+            'url': 'https://brechetp.github.io',
+            'sameAs': None
+            }
+    node = ScriptNode(value = opts, props={'type':'application/ld+json'})
+
+    html = node.to_html()
+    print(html)

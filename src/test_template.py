@@ -3,7 +3,7 @@ from template import Template
 from utils import read_yaml
 
 
-class TestTemplateNode(unittest.TestCase):
+class TestTemplate(unittest.TestCase):
 
 
 
@@ -29,7 +29,7 @@ class TestTemplateNode(unittest.TestCase):
         template = Template(config, nav, ui_text)
         sidebar = template.sidebar
         html = sidebar.to_html()
-        expect = '<div class="sidebar sticky"><div itemscope itemtype="http://schema.org/Person"><div class="author__avatar"><img src="https://brechetp.github.io/images/profile.png" class="author__avatar" alt="Pierre Bréchet"/></div><div class="author__content"><h3 class="author__name">Pierre Bréchet</h3><p class="author__bio">Third year PhD student in machine learning.</p></div><div class="author__urls-wrapper"><button class="btn btn--inverse">Follow:</button><ul class="author__urls social-icons"><li><i class="fa fa-fw fa-map-marker" aria-hidden="true"></i>Leipzig</li><li><a href="mailto:pierre.brechet@proton.me"><i class="fas fa-fw fa-envelope" aria-hidden="true"></i>Email</a></li><li><a href="https://github.com/brechetp"><i class="fab fa-fw fa-github" aria-hidden="true"></i>Github</a></li></ul></div></div></div>' 
+        expect = '<div class="sidebar sticky"><div itemscope itemtype="http://schema.org/Person"><div class="author__avatar"><img src="https://brechetp.github.io/images/profile.png" class="author__avatar" alt="Pierre Bréchet"/></div><div class="author__content"><h3 class="author__name">Pierre Bréchet</h3><p class="author__bio">Third year PhD student in machine learning.</p></div><div class="author__urls-wrapper"><button class="btn btn--inverse">Follow:</button><ul class="author__urls social-icons"><li><i class="fa fa-fw fa-map-marker" aria-hidden="true"></i> Leipzig</li><li><a href="mailto:pierre.brechet@proton.me"><i class="fas fa-fw fa-envelope" aria-hidden="true"></i> Email</a></li><li><a href="https://github.com/brechetp"><i class="fab fa-fw fa-github" aria-hidden="true"></i> Github</a></li></ul></div></div></div>' 
 
 
         self.assertEqual(html, expect)

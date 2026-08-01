@@ -73,5 +73,20 @@ class TestParseMarkdown(unittest.TestCase):
             "<div><pre><code>This is text that _should_ remain\nthe **same** even with inline stuff\n</code></pre></div>",
         )
 
+    def test_ul(self):
+        md = """
+    ```
+    - some list
+    - with a dash
+    ```
+    """
+
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(
+            html,
+            "<ul><li> some list</li><li> with a dash</li></ul>"
+        )
+
 if __name__ == "__main__":
     unittest.main()

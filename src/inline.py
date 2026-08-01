@@ -126,7 +126,7 @@ def split_nodes_link(
 def text_to_textnodes(text) -> list[TextNode]:
     """Return a list of textnodes splitting an inline text (markdown) into corresponding textnodes tags"""
     # text can be multiline, strip it first 
-    text = ' '.join([l.strip() for l in text.split('\n')])  # one line 
+    text = ' '.join([l.strip() for l in text.split('\n') if l.strip()])  # one line 
     nodes = [TextNode(text=text, text_type=TextType.TEXT)]
     for delim, ttype in FORMATS: 
         nodes = split_nodes_delimiter(nodes, delim, ttype)
@@ -138,7 +138,8 @@ def text_to_textnodes(text) -> list[TextNode]:
 def markdown_to_blocks(markdown: str) -> list[str]:
     """Split a markdown text into list of blocks"""
 
-    paragraphs = [p.strip() for p in markdown.split('\n\n') if len(p.strip()) > 0]
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", markdown) 
+                  if len(p.strip()) > 0]
 
     return paragraphs
 
